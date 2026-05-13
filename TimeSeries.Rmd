@@ -1,0 +1,303 @@
+---
+title: "Untitled"
+author: "MR"
+date: "2025-08-12"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+install.packages("readxl")
+install.packages("tseries", dependencies = TRUE)
+install.packages("forecast", dependencies = TRUE)
+install.packages("ggplot2")
+install.packages("randtests")
+
+
+```
+
+```{r}
+library(readxl)
+library(tseries)
+library(forecast)
+library(ggplot2)
+library(randtests)
+
+```
+
+
+```{r}
+install.packages("mclust")
+library(mclust)
+```
+
+
+
+
+
+```{r}
+sales_data<-read_excel("C:/Seminar/Project final/regressiondata.xlsx",sheet ="Forecast" )
+```
+
+```{r}
+total_sales<-sales_data$`Totalsales`
+print(total_sales)
+```
+```{r}
+time_series<-ts(total_sales,start = c(2023),frequency = 12)
+```
+
+```{r}
+plot.ts(time_series,xlab="Month",ylab="Total sales",main="Sales by month",col="black")
+```
+
+
+```{r}
+adf.test(time_series)
+```
+
+
+#auto correlation function plot(Correllogram)
+
+
+
+```{r}
+pacf(ts(time_series))
+```
+
+#Additive Decomposion
+```{r}
+decomp <- decompose(time_series, type = "additive")
+plot(decomp)
+```
+
+
+#stationary test
+```{r}
+staionary_test<-adf.test(time_series,alternative="stationary")
+staionary_test
+
+```
+
+
+
+
+
+
+```{r}
+ts_diff <- diff(time_series,differences=1 )  # seasonal differencing for yearly seasonality
+adf.test(ts_diff)
+
+
+```
+
+```{r}
+decomp <- decompose(ts_diff, type = "additive")
+plot(decomp)
+```
+
+```{r}
+plot(ts_diff)
+```
+
+# At 10% significant level ,Model is stationary 
+
+```{r}
+ts_diff2 <- diff(ts_diff, lag=3) 
+adf.test(ts_diff2)
+```
+
+
+```{r}
+plot(ts_diff2)
+```
+
+```{r}
+acf(ts(ts_diff))
+```
+
+
+```{r}
+pacf(ts(ts_diff2))
+```
+
+```{r}
+Box.test(total_sales, lag = 10, type = "Ljung-Box")
+```
+
+
+SINCE ACF have sig spike only in zero lag  q=0
+PACF have sig spike for 2 lag  p=2
+d=1
+
+
+```{r}
+fit210 <- arima(time_series, order = c(2,1,0))
+fit110 <- arima(time_series, order = c(1,1,0))
+fit011 <- arima(time_series, order = c(0,1,1))
+fit211 <- arima(time_series, order = c(2,1,1))
+fit111 <- arima(time_series, order = c(1,1,1))
+fit010 <- arima(time_series, order = c(0,1,0))  # Random walk
+
+```
+
+```{r}
+AIC(fit210, fit110, fit011, fit211, fit111, fit010)
+BIC(fit210, fit110, fit011, fit211, fit111, fit010)
+
+```
+```{r}
+checkresiduals(fit210)
+checkresiduals(fit111)
+
+```
+```{r}
+accuracy(forecast(fit210, h = 12))
+accuracy(forecast(fit111, h = 12))
+accuracy(naive(time_series, h = 12))
+
+```
+
+
+
+
+
+```{r}
+
+
+# Assume your time series is called ts_data
+n <- length(time_series)
+
+# Split: training = first 28 points, test = last 5 points
+train <- window(time_series, end = time(time_series)[n - 5])
+test  <- window(time_series, start = time(time_series)[n - 4])
+
+# --- Fit Models ---
+fitA <- Arima(train, order = c(2,1,0))   # ARIMA(2,1,0)
+fitB <- Arima(train, order = c(1,1,1))   # ARIMA(1,1,1)
+fitC <- naive(train, h = length(test))   # Naïve
+
+# --- Forecast ---
+fcA <- forecast(fitA, h = length(test))
+fcB <- forecast(fitB, h = length(test))
+fcC <- forecast(fitC, h = length(test))
+
+
+
+```
+
+
+
+
+```{r}
+# --- Accuracy on Test Set ---
+accA <- accuracy(fcA, test)
+accB <- accuracy(fcB, test)
+accC <- accuracy(fcC, test)
+
+accA
+accB
+accC
+```
+
+
+```{r}
+final_fit<-Arima(train, order = c(1,1,1))
+```
+
+
+```{r}
+fc_next <- forecast(final_fit, h = 2)   # h=1 → next 1 period
+print(fc_next)
+
+```
+
+##Real data and this value shows huge difference
+
+#April real=6345.95
+#may   real=7298.38
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```{r}
+
+runs.test(total_sales)
+
+```
+# data are independent
+
+
+
+
+
+```{r}
+# Example: test if your time_series follows a normal distribution
+ks.test(total_sales, "pnorm", mean=mean(time_series),sd=sd(time_series))
+
+
+```
+
+```{r}
+shapiro.test(total_sales)
+```
+```{r}
+qqnorm(total_sales); qqline(total_sales, col="red")
+```
+
+
+```{r}
+hist(total_sales)
+```
+
+
+
+
+
